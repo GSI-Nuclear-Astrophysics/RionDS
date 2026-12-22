@@ -1,3 +1,49 @@
 [build-system]
-requires = ["setuptools", "wheel"]
+requires = ["setuptools>=61", "wheel"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "rionds"
+dynamic = ["version"]
+description = "Monte Carlo uncertainty of half-life fits with the Schottky noise-power add-up technique in ion storage rings"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
+authors = [
+    { name = "Shahab Sanjari" },
+    { name = "Carlo Forconi" },
+]
+keywords = ["nuclear physics", "storage rings", "Schottky spectroscopy", "half-life", "Monte Carlo"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+    "numpy",
+    "scipy",
+    "matplotlib",
+    "pydantic>=2",
+    "toml",
+    "loguru",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/GSI-Nuclear-Astrophysics/RionDS"
+Upstream = "https://github.com/xaratustrah/decaysim"
+
+[project.scripts]
+rionds = "rionds.__main__:main"
+
+[tool.setuptools]
+packages = ["rionds"]
+
+[tool.setuptools.dynamic]
+version = { attr = "rionds.version.__version__" }

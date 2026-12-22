@@ -1,20 +1,28 @@
 cff-version: 1.2.0
-title: "decaysim - A particle decay time simulator for the investigation of the spectral add up method"
+title: "RionDS: Monte Carlo uncertainty of half-life fits with the Schottky add-up technique"
 version: 1.0.0
-license: "GPLv3"
+license: GPL-3.0-or-later
 type: software
-abstract: "decaysim is a particle decay time simulator for the investigation of the spectral add up method"
-url: "https://github.com/xaratustrah/decaysim"
-doi: 10.5281/zenodo.17310310
-message: "If you use this software, please cite it as below."
+message: "If you use this software, please cite it as below, and the original decaysim."
+abstract: "RionDS simulates the add-up of single-ion decay injections measured with Schottky noise power in an ion storage ring, and determines the true statistical uncertainty of the exponential fit of the summed curve."
+repository-code: "https://github.com/GSI-Nuclear-Astrophysics/RionDS"
 authors:
+  - given-names: Carlo
+    family-names: Forconi
+    affiliation: GSI Helmholtzzentrum fuer Schwerionenforschung
   - given-names: Shahab
     family-names: Sanjari
-    affiliation: GSI Helmholtz Center for Heavy Ion Research
-    orcid: "https://orcid.org/0000-0002-1825-0097"
+    affiliation: GSI Helmholtzzentrum fuer Schwerionenforschung
+references:
+  - type: software
+    title: "decaysim"
+    authors:
+      - given-names: Shahab
+        family-names: Sanjari
+    doi: 10.5281/zenodo.17310310
+    url: "https://github.com/xaratustrah/decaysim"
 keywords:
-  - physics
+  - nuclear physics
   - heavy ions
-  - accelerators
   - storage rings
-  - nuclear astrophysics
+  - half-life

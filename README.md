@@ -1,65 +1,111 @@
-# decaysim- A particle decay time simulator for the investigation of the spectral add up method
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17310310.svg)](https://doi.org/10.5281/zenodo.17310310)
+# RionDS
 
-## Motivation
+Monte Carlo determination of the true statistical uncertainty of a half-life measured with the
+Schottky noise-power add-up technique in ion storage rings.
 
-Due to their non-destructive nature, Schottky detectors have been preferably used in storage ring experiments in order to determine lifetimes of heavy ion beams in a variety of experiments. With the development of more sensitive detectors, it has been possible to increase the detection sensitivity down to a few or even single ions. This is crucial in experiments involving low-yield nuclei. The increased sensitivity also allows for faster detection, thanks to the reduced recording and/or averaging time needed for a sufficient signal to noise ratio (SNR). This is useful for lifetime measurements of short-lived nuclear species and their isomeric states. Targeting these extreme experimental scenarios, this work presents the spectral add-up technique, which, when combined with the isochronous ion optical mode of the heavy ion Experimental Storage Ring (ESR), can significantly increase the accuracy of lifetime measurements. The efficacy of the method is studied using dedicated simulations.
+RionDS takes the single-ion parameters of a measurement (obtained with
+[RionSiS](https://github.com/GSI-Nuclear-Astrophysics/RionSiS)), simulates the whole experiment
+`n_trials` times (Poisson-distributed ions per injection, exponential decay times, staircase signal with the
+quadrature noise model, summation of all injections) and fits every simulated add-up curve with
+`A exp(-t/tau) + C`. The result is
 
-For more information please refer to the publication related to this software.
+| Quantity | Meaning |
+|---|---|
+| `sigma_true` | standard deviation of the fitted lifetime over the trials |
+| `sigma_fit` | mean error returned by the fit of one trial |
+| `rho = sigma_true / sigma_fit` | correction factor of the fit error |
+| `sigma_corr = sigma_fit(real) * rho` | corrected uncertainty of the measured lifetime |
+| `sigma_MLE` | spread of the unbinned maximum-likelihood lifetime of the same simulated decays (best possible precision) |
 
-## Installation and usage
+and the half-life in the ion rest frame, `T1/2 = tau ln2 / gamma`.
 
-You can directly use the app:
+RionDS is derived from `decaysim` by S. Sanjari
+([github.com/xaratustrah/decaysim](https://github.com/xaratustrah/decaysim),
+DOI [10.5281/zenodo.17310310](https://doi.org/10.5281/zenodo.17310310)) and is distributed under the same
+license (GPL-3.0).
+
+## Installation
 
 ```
-python3 -m decaysim parameters.toml
-```
-
-or first install it by:
-
-```
-pip install -r requirements.txt
+git clone https://github.com/GSI-Nuclear-Astrophysics/RionDS.git
+cd RionDS
 pip install .
 ```
 
-Uninstalling is similarly done by calling `pip`.
+Python 3.10 or newer. Dependencies: numpy, scipy, matplotlib, pydantic (v2), toml, loguru, tqdm.
 
-#### Simulation settings
-
-The simulation is setup using a [TOML](https://toml.io/en/) configuration file. The following are the description of the parameters:
-
-| Parameter | Type | Range | Example Value | Description |
-|-----------|------|-------|---------------|-------------|
-| tau_seed | float | Any positive number | 33 | Estimated decay lifetime |
-| timestep | float | Any positive number | 0.671 | Length of one time frame within which a decay can happen |
-| n_sim_steps | int | Any positive integer | 210 | Observation duration, usually an integer multiple of timestep. It is suggested that this time is long enough for most of the particles to decay.|
-| n_sim | int | Any positive integer | 32 | Number of decays to be simulated or injections |
-| n_trials | int | Any positive integer | 1000 | Experiment repetition count (dice throws) |
-| n_decay_steps | int | 0 or 1 | 0 | Indicates 0 (i.e. no) intermediate step, or 1 step in the decay |
-| mean_ion | float | Any positive number | 9.44e-7 | Amplitude of a single ion |
-| stdv_ion | float | Any positive number | 7.7408e-8 | Error in ion amplitude |
-| mean_bkgnd | float | Any positive number | 5.44e-7 | Mean background noise level |
-| stdv_bkgnd | float | Any positive number | 2.06e-8 | Error in background noise level |
-| empty_shots | bool | true or false | false | Includes empty shots in simulation |
-| empty_shots_probability | float | 0.0 - 1.0 | 0.0 | Probability of an empty shot occurring |
-| tasks | list | 'addup', 'distro', 'mle' | 'addup' | Which method to simulate |
-| output_path | str | Valid directory path | "./out" | Directory for storing results |
-| plot_every_event | bool | true or false | false | Determines if every event should be plotted (high computation cost) |
-| save_npz | bool | true or false | false | Whether or not to save data as binary files |
-| plot_titles | bool | true or false | false | Whether plots should have a title |
-
-
-
-#### Automatic rerun of the simulation
-
-Although many measures have been implemented to prevent crashes, the simulation can sometimes fail due to incorrect parameters. You can simply delete the old results and start again. It is also possible to automate this process using a bash script like the following: This assumes that the output directory is set to 'out' in the parameters file.
-
-```bash
-#!/bin/bash
-while ! python3 -m decaysim simparams_72br.toml; do
-    echo "Oops, the simnulation didn't work!"
-    rm ./out/*
-done
-echo "Simulation finished at $(date)" > run.log
+## Usage
 
 ```
+rionds parameters.toml        # or: python -m rionds parameters.toml
+```
+
+The parameter file has a `[params]` table (experiment and simulation) and an optional `[settings]` table
+(output). Unknown keys are rejected. The RionSiS analysis notebook writes this file; ready-made inputs of the
+72Ge measurement are in [examples/](examples/):
+
+```
+rionds examples/params_72ge_long.toml
+rionds examples/params_72ge_short.toml
+```
+
+Each run takes about two minutes and is deterministic (fixed seed). The outputs are written to `out/` and
+are `<tag>summary.txt`, histograms of the lifetime deviation, of the fit error, of the pull, of `rho` and of the
+MLE (png and svg), example single injections (`multi_decay_trial_NNNN`) and summed curves
+(`trial-NNNN_summed`).
+
+### Parameters, `[params]`
+
+All amplitudes are in the units of the RionSiS signal.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `tau_seed` | required | lab-frame lifetime used in the simulation [s], from the fit of the measured add-up curve |
+| `timestep` | required | time bin [s] |
+| `n_sim_steps` | required | number of time bins |
+| `n_sim` | required | number of summed injections |
+| `mean_ion_number` | required | mean number of ions per injection at t = 0 (Poisson) |
+| `mean_bkgnd` | required | level I0 of an injection without ions |
+| `mean_ion` | required | level I1 = I0 + A1 with one ion |
+| `stdv_bkgnd` | required | noise sigma(I0) = sigma0 A1 of an empty bin |
+| `stdv_ion` | required | noise growth per ion, sigma(I1) = k A1; the noise of n ions is sqrt(sigma(I0)^2 + (n sigma(I1))^2) |
+| `ion_number_r` | 0 | width of a negative-binomial ion-number distribution (0 = Poisson) |
+| `sigma_fit_real` | none | fit error of the lifetime of the measured data [s]; enables `sigma_corr` and `T1/2` |
+| `fit_t_start` | 0 | first time used in the fit [s] |
+| `exp_data_file` | none | `.npz` with the measured summed curve (`y`, `n_sim_steps` bins), overlaid in the plots |
+| `gamma` | 1.3957 | Lorentz factor, lab to rest frame |
+| `n_decay_steps` | 1 | 1: the bin of a decay contains the fraction of the bin the ion was alive (intermediate frame); 0: step at the bin boundary |
+| `empty_shots_probability` | 0 | probability of additional empty injections |
+| `n_trials` | 1000 | number of simulated experiments |
+| `seed` | 1 | random seed of the run (any integer; results are reproducible for a given seed) |
+
+### Settings, `[settings]`
+
+| Key | Default | Meaning |
+|---|---|---|
+| `output_path` | `./out` | output folder |
+| `output_tag` | empty | prefix of all output files |
+| `n_trial_plots` | 3 | number of summed curves plotted |
+| `n_injection_plots` | 10 | number of single injections plotted (first trial) |
+| `plot_limit_injection`, `plot_limit_sum` | whole record | right end of the plots [s] |
+| `figure_formats` | `["png"]` | image formats |
+| `save_npz` | false | also save the plotted summed curves as `.npz` |
+
+## Reproducing the 72Ge numbers
+
+The files in [examples/](examples/) are the exact inputs of the 72Ge analysis. The expected results are
+
+| Setting | `sigma_true` [ms] | `sigma_fit` [ms] | `rho` | `sigma_corr` [ms] | `T1/2` [ms] |
+|---|---|---|---|---|---|
+| long | 1.410 | 1.056 +- 0.080 | 1.335 +- 0.030 | 1.440 | 24.411 +- 0.715 |
+| short | 3.175 | 1.862 +- 0.188 | 1.705 +- 0.038 | 3.387 | 25.031 +- 1.682 |
+
+`pytest` runs the unit tests; `python tests/check_examples.py` reruns both examples and compares with these values.
+
+## Citation
+
+See [CITATION.cff](CITATION.cff). Please cite this software and the original decaysim.
+
+## License
+
+GPL-3.0, see [LICENSE](LICENSE).
