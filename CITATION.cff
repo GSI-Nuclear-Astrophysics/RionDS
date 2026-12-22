@@ -9,10 +9,10 @@ repository-code: "https://github.com/GSI-Nuclear-Astrophysics/RionDS"
 authors:
   - given-names: Carlo
     family-names: Forconi
-    affiliation: GSI Helmholtzzentrum fuer Schwerionenforschung
+    affiliation: GSI Helmholtzzentrum fuer Schwerionenforschung, Darmstadt, Germany
   - given-names: Shahab
     family-names: Sanjari
-    affiliation: GSI Helmholtzzentrum fuer Schwerionenforschung
+    affiliation: Waldorf School, Frankfurt am Main, Germany
 references:
   - type: software
     title: "decaysim"
